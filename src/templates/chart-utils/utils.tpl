@@ -39,11 +39,32 @@
 {{- end }}
 
 {{- define "chartUtils.getGlobals" }}
-{{- if .Values.helmifyPrefix }}
-  {{- index .Values .Values.helmifyPrefix }}
-{{- else }}
-  {{- .Values.globals }}
-{{- end }}
+{{- /* Resolve globals from helmifyPrefix, supporting dotted paths, with fallbacks */ -}}
+{{- $globals := dict -}}
+{{- if .Values.helmifyPrefix -}}
+  {{- /* split helmifyPrefix on dots to allow nested lookup like "app.globals" */ -}}
+  {{- $parts := splitList "." .Values.helmifyPrefix -}}
+  {{- $current := .Values -}}
+  {{- range $i, $p := $parts -}}
+    {{- if and $current (kindIs "map" $current) (hasKey $current $p) -}}
+      {{- $current = index $current $p -}}
+    {{- else -}}
+      {{- $current = nil -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $current -}}
+    {{- $globals = $current -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $globals -}}
+  {{- /* Fallbacks: .Values.globals, then .Values.app.globals if present */ -}}
+  {{- if .Values.globals -}}
+    {{- $globals = .Values.globals -}}
+  {{- else if and .Values.app (hasKey .Values.app "globals") -}}
+    {{- $globals = .Values.app.globals -}}
+  {{- end -}}
+{{- end -}}
+{{- $globals -}}
 {{- end }}
 
 {{- define "chartUtils.filterManifests" }}
