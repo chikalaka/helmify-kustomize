@@ -30,12 +30,7 @@ ${includeKustomizeFiles ? `{{- $kustomizeFiles := fromYaml (include "${chartPref
 {{- end }}
 
 {{- range $key, $manifest := $all.manifests }}
-{{- $globals := "" }}
-{{- if $values.helmifyPrefix }}
-  {{- $globals = index $values $values.helmifyPrefix }}
-{{- else }}
-  {{- $globals = $values.globals }}
-{{- end }}
+{{- $globals := include "chartUtils.getGlobals" (dict "Values" $values) }}
 {{- include "${packageId}.ensureMetadata" (dict "manifest" $manifest)}}
 {{- include "${packageId}.updataImages" (dict "manifest" $manifest "globals" $globals)}}
 {{- if $globals }}
